@@ -1,22 +1,22 @@
-# AuthAthorApp - Система аутентификации и авторизации
+# AuthAthorApp - Authentication and Authorization System
 
-## Описание
+## Description
 
-Backend-приложение с собственной системой аутентификации и авторизации на основе ролей (RBAC). Реализовано на FastAPI + PostgreSQL + SQLAlchemy.
+Backend application with custom role-based authentication and authorization system (RBAC). Built with FastAPI + PostgreSQL + SQLAlchemy.
 
-## Архитектура системы доступа
+## Access System Architecture
 
-### Ролевая модель (RBAC)
+### Role-Based Access Control (RBAC)
 
-Система использует ролевую модель доступа с тремя уровнями:
+The system uses a role-based access model with three levels:
 
-- **`admin`** - полный доступ ко всем ресурсам
-- **`manager`** - доступ к управлению каталогом + личные данные
-- **`guest`** - доступ только к чтению каталога + личные данные
+- **`admin`** - full access to all resources
+- **`manager`** - access to catalog management + personal data
+- **`guest`** - read-only access to catalog + personal data
 
-### Схема базы данных
+### Database Schema
 
-#### Таблица `user`
+#### `user` Table
 ```sql
 CREATE TABLE user (
     id SERIAL PRIMARY KEY,
@@ -32,7 +32,7 @@ CREATE TABLE user (
 CREATE TYPE role_enum AS ENUM ('admin', 'manager', 'guest');
 ```
 
-#### Таблица `item` (каталог)
+#### `item` Table (catalog)
 ```sql
 CREATE TABLE item (
     id SERIAL PRIMARY KEY,
@@ -43,119 +43,119 @@ CREATE TABLE item (
 );
 ```
 
-### Правила доступа к ресурсам
+### Resource Access Rules
 
-#### Каталог (`/catalog`)
+#### Catalog (`/catalog`)
 
-| Эндпоинт | Метод | Доступ | Описание |
+| Endpoint | Method | Access | Description |
 |----------|-------|--------|----------|
-| `/` | GET | Публичный | Получить все товары |
-| `/{item_id}` | GET | Публичный | Получить товар по ID |
-| `/create_item` | POST | Manager, Admin | Создать товар |
-| `/update_item/{item_id}` | PUT | Manager, Admin | Обновить товар |
-| `/delete/{item_id}` | DELETE | Manager, Admin | Удалить товар |
+| `/` | GET | Public | Get all items |
+| `/{item_id}` | GET | Public | Get item by ID |
+| `/create_item` | POST | Manager, Admin | Create item |
+| `/update_item/{item_id}` | PUT | Manager, Admin | Update item |
+| `/delete/{item_id}` | DELETE | Manager, Admin | Delete item |
 
-#### Пользователи (`/auth`)
+#### Users (`/auth`)
 
-| Эндпоинт | Метод | Доступ | Описание |
+| Endpoint | Method | Access | Description |
 |----------|-------|--------|----------|
-| `/register/` | POST | Публичный | Регистрация нового пользователя |
-| `/login/` | POST | Публичный | Вход в систему |
-| `/logout/` | POST | Активный пользователь | Выход из системы |
-| `/me/` | GET | Активный пользователь | Получить свой профиль |
-| `/me/update` | PATCH | Активный пользователь | Обновить свой профиль |
-| `/me/delete` | PATCH | Активный пользователь | Мягкое удаление аккаунта |
-| `/all_users/` | GET | Admin | Получить всех пользователей |
-| `/update_user/{user_id}` | PUT | Admin | Обновить пользователя (админ) |
-| `/auth/delete/{user_id}` | DELETE | Admin | Удалить пользователя |
+| `/register/` | POST | Public | Register new user |
+| `/login/` | POST | Public | Login to system |
+| `/logout/` | POST | Active user | Logout from system |
+| `/me/` | GET | Active user | Get own profile |
+| `/me/update` | PATCH | Active user | Update own profile |
+| `/me/delete` | PATCH | Active user | Soft delete account |
+| `/all_users/` | GET | Admin | Get all users |
+| `/update_user/{user_id}` | PUT | Admin | Update user (admin) |
+| `/auth/delete/{user_id}` | DELETE | Admin | Delete user |
 
-### Система безопасности
+### Security System
 
-#### Двухуровневая защита `is_active`
+#### Two-Level `is_active` Protection
 
-1. **В `authenticate_user`** - блокирует логин удаленных пользователей
-2. **В `get_current_active_user`** - дополнительная проверка для защищенных эндпоинтов
+1. **In `authenticate_user`** - blocks login for deleted users
+2. **In `get_current_active_user`** - additional check for protected endpoints
 
-#### JWT-аутентификация
+#### JWT Authentication
 
-- Токены хранятся в HTTP-only cookies
-- Срок действия: 30 дней
-- Алгоритм: HS256
-- Поле `sub` содержит ID пользователя
+- Tokens stored in HTTP-only cookies
+- Expiration: 30 days
+- Algorithm: HS256
+- `sub` field contains user ID
 
-#### Хеширование паролей
+#### Password Hashing
 
-- Алгоритм: bcrypt
-- Автоматическая соль
-- Проверка при аутентификации
+- Algorithm: bcrypt
+- Automatic salt
+- Verification during authentication
 
 ## API Документация
 
-### Аутентификация
+### Authentication
 
-#### Регистрация
+#### Registration
 ```http
 POST /auth/register/
 Content-Type: application/json
 
 {
-    "name": "Иван Иванов",
-    "email": "ivan@example.com",
+    "name": "John Doe",
+    "email": "john@example.com",
     "password": "password123",
     "password_confirm": "password123"
 }
 ```
 
-#### Вход
+#### Login
 ```http
 POST /auth/login/
 Content-Type: application/json
 
 {
-    "email": "ivan@example.com",
+    "email": "john@example.com",
     "password": "password123"
 }
 ```
 
-### Управление каталогом (требует авторизации)
+### Catalog Management (requires authorization)
 
-#### Создание товара
+#### Create Item
 ```http
 POST /catalog/create_item
 Authorization: Cookie: users_access_token=<jwt_token>
 Content-Type: application/json
 
 {
-    "item_name": "Новый товар",
-    "item_description": "Описание товара"
+    "item_name": "New Item",
+    "item_description": "Item description"
 }
 ```
 
-## Коды ошибок
+## Error Codes
 
-- **401 Unauthorized** - пользователь не авторизован
-- **403 Forbidden** - недостаточно прав доступа
-- **409 Conflict** - пользователь уже существует / email занят
-- **404 Not Found** - ресурс не найден
+- **401 Unauthorized** - user not authenticated
+- **403 Forbidden** - insufficient access rights
+- **409 Conflict** - user already exists / email taken
+- **404 Not Found** - resource not found
 
-## Технологии
+## Technologies
 
-- **FastAPI** - веб-фреймворк
-- **PostgreSQL** - база данных
+- **FastAPI** - web framework
+- **PostgreSQL** - database
 - **SQLAlchemy** - ORM
-- **Alembic** - миграции
-- **PyJWT** - JWT токены аутентификации
-- **bcrypt** - хеширование паролей
-- **Pydantic** - валидация данных
-- **Poetry** - управление зависимостями
+- **Alembic** - migrations
+- **PyJWT** - JWT authentication tokens
+- **bcrypt** - password hashing
+- **Pydantic** - data validation
+- **Poetry** - dependency management
 
-## Установка и запуск
+## Installation and Setup
 
-### Docker Deployment (рекомендуется)
+### Docker Deployment (recommended)
 
-1. Настроить переменные окружения:
+1. Configure environment variables:
 ```bash
-# Создать .env файл с настройками
+# Create .env file with settings
 cat > .env << 'EOF'
 DB_HOST=postgres
 DB_PORT=5432
@@ -166,38 +166,38 @@ SECRET_KEY=your-super-secret-key-change-in-production-min-32-chars
 ALGORITHM=HS256
 EOF
 
-# Отредактировать .env файл - изменить пароли и секретные ключи
+# Edit .env file - change passwords and secret keys
 nano .env
 ```
 
-2. Запустить все сервисы:
+2. Start all services:
 ```bash
 docker-compose up -d
 ```
 
-3. Проверить статус:
+3. Check status:
 ```bash
 docker-compose ps
 ```
 
-4. Проверить логи:
+4. Check logs:
 ```bash
 docker-compose logs -f app
 docker-compose logs migrations
 docker-compose logs loaddata
 ```
 
-5. **API доступен на:** http://localhost:8000
+5. **API available at:** http://localhost:8000
 6. **Swagger UI:** http://localhost:8000/docs
 
-### Локальная разработка
+### Local Development
 
-1. Установка зависимостей:
+1. Install dependencies:
 ```bash
 poetry install
 ```
 
-2. Настройка переменных окружения в `.env`:
+2. Configure environment variables in `.env`:
 ```
 DB_HOST=localhost
 DB_PORT=5433
@@ -208,38 +208,38 @@ SECRET_KEY=your-super-secret-key-change-in-production-min-32-chars
 ALGORITHM=HS256
 ```
 
-3. Запуск миграций:
+3. Run migrations:
 ```bash
 alembic upgrade head
 ```
 
-4. Загрузка тестовых данных:
+4. Load test data:
 ```bash
 python load_testdata.py
 ```
 
-5. Запуск приложения:
+5. Start application:
 ```bash
 uvicorn app.main:app --reload
 ```
 
-## Тестовые данные
+## Test Data
 
-После запуска через Docker или выполнения `python load_testdata.py` автоматически загружаются:
+After running through Docker or executing `python load_testdata.py`, the following data is automatically loaded:
 
 - **admin@example.com** / admin123 (admin)
 - **manager@example.com** / manager123 (manager)
 - **guest@example.com** / guest123 (guest)
-- **deleted@example.com** / deleted123 (неактивный пользователь)
+- **deleted@example.com** / deleted123 (inactive user)
 
-Данные загружаются из файла `db_loaddata.json`
+Data is loaded from `db_loaddata.json` file
 
-## Особенности реализации
+## Implementation Features
 
-1. **Собственная система авторизации** - не использует встроенные возможности фреймворка
-2. **Гибкая ролевая модель** - легко расширяется новыми ролями
-3. **Двухуровневая защита** - проверка активности на уровне аутентификации и авторизации
-4. **Мягкое удаление** - пользователи деактивируются, но остаются в БД
-5. **Валидация данных** - Pydantic схемы с кастомными валидаторами
-6. **Безопасность** - HTTP-only cookies, bcrypt, PyJWT
-7. **Современные зависимости** - PyJWT вместо python-jose для лучшей поддержки
+1. **Custom authorization system** - doesn't use framework's built-in capabilities
+2. **Flexible role model** - easily extensible with new roles
+3. **Two-level protection** - activity check at authentication and authorization levels
+4. **Soft deletion** - users are deactivated but remain in database
+5. **Data validation** - Pydantic schemas with custom validators
+6. **Security** - HTTP-only cookies, bcrypt, PyJWT
+7. **Modern dependencies** - PyJWT instead of python-jose for better support
