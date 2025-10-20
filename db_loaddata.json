@@ -1,0 +1,54 @@
+{
+  "users": [
+    {
+      "name": "System Administrator",
+      "email": "admin@example.com",
+      "password": "admin123",
+      "role": "admin",
+      "is_active": true
+    },
+    {
+      "name": "Catalog Manager",
+      "email": "manager@example.com",
+      "password": "manager123",
+      "role": "manager",
+      "is_active": true
+    },
+    {
+      "name": "Regular User",
+      "email": "guest@example.com",
+      "password": "guest123",
+      "role": "guest",
+      "is_active": true
+    },
+    {
+      "name": "Deleted User",
+      "email": "deleted@example.com",
+      "password": "deleted123",
+      "role": "guest",
+      "is_active": false
+    }
+  ],
+  "items": [
+    {
+      "item_name": "Dell XPS 13 Laptop",
+      "item_description": "Ultrabook with Intel i7 processor, 16GB RAM, 512GB SSD"
+    },
+    {
+      "item_name": "iPhone 15 Pro",
+      "item_description": "Apple smartphone with 48MP camera, 256GB storage"
+    },
+    {
+      "item_name": "Sony WH-1000XM5 Headphones",
+      "item_description": "Wireless headphones with active noise cancellation"
+    },
+    {
+      "item_name": "Samsung 27\" Monitor",
+      "item_description": "4K monitor with 144Hz refresh rate"
+    },
+    {
+      "item_name": "Logitech MX Keys Keyboard",
+      "item_description": "Wireless keyboard with backlit keys"
+    }
+  ]
+}
