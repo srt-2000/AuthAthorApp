@@ -16,31 +16,34 @@ The system uses a role-based access model with three levels:
 
 ### Database Schema
 
-#### `user` Table
-```sql
-CREATE TABLE user (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    role role_enum NOT NULL DEFAULT 'guest',
-    is_active BOOLEAN NOT NULL DEFAULT true,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TYPE role_enum AS ENUM ('admin', 'manager', 'guest');
-```
-
-#### `item` Table (catalog)
-```sql
-CREATE TABLE item (
-    id SERIAL PRIMARY KEY,
-    item_name VARCHAR(100) NOT NULL,
-    item_description TEXT,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
+```mermaid
+erDiagram
+    user {
+        int id PK "SERIAL PRIMARY KEY"
+        string name "VARCHAR(255) NOT NULL"
+        string email UK "VARCHAR(255) UNIQUE NOT NULL"
+        string password "VARCHAR(255) NOT NULL"
+        role_enum role "ENUM NOT NULL DEFAULT 'guest'"
+        boolean is_active "BOOLEAN NOT NULL DEFAULT true"
+        timestamp created_at "TIMESTAMP DEFAULT NOW()"
+        timestamp updated_at "TIMESTAMP DEFAULT NOW()"
+    }
+    
+    item {
+        int id PK "SERIAL PRIMARY KEY"
+        string item_name "VARCHAR(100) NOT NULL"
+        text item_description "TEXT"
+        timestamp created_at "TIMESTAMP DEFAULT NOW()"
+        timestamp updated_at "TIMESTAMP DEFAULT NOW()"
+    }
+    
+    role_enum {
+        string admin
+        string manager
+        string guest
+    }
+    
+    user }o--|| role_enum : "uses"
 ```
 
 ### Resource Access Rules
@@ -89,55 +92,6 @@ CREATE TABLE item (
 - Automatic salt
 - Verification during authentication
 
-## API Документация
-
-### Authentication
-
-#### Registration
-```http
-POST /auth/register/
-Content-Type: application/json
-
-{
-    "name": "John Doe",
-    "email": "john@example.com",
-    "password": "password123",
-    "password_confirm": "password123"
-}
-```
-
-#### Login
-```http
-POST /auth/login/
-Content-Type: application/json
-
-{
-    "email": "john@example.com",
-    "password": "password123"
-}
-```
-
-### Catalog Management (requires authorization)
-
-#### Create Item
-```http
-POST /catalog/create_item
-Authorization: Cookie: users_access_token=<jwt_token>
-Content-Type: application/json
-
-{
-    "item_name": "New Item",
-    "item_description": "Item description"
-}
-```
-
-## Error Codes
-
-- **401 Unauthorized** - user not authenticated
-- **403 Forbidden** - insufficient access rights
-- **409 Conflict** - user already exists / email taken
-- **404 Not Found** - resource not found
-
 ## Technologies
 
 - **FastAPI** - web framework
@@ -175,57 +129,12 @@ nano .env
 docker-compose up -d
 ```
 
-3. Check status:
-```bash
-docker-compose ps
-```
-
-4. Check logs:
-```bash
-docker-compose logs -f app
-docker-compose logs migrations
-docker-compose logs loaddata
-```
-
 5. **API available at:** http://localhost:8000
 6. **Swagger UI:** http://localhost:8000/docs
 
-### Local Development
-
-1. Install dependencies:
-```bash
-poetry install
-```
-
-2. Configure environment variables in `.env`:
-```
-DB_HOST=localhost
-DB_PORT=5433
-DB_NAME=authathorapp
-DB_USER=postgres
-DB_PASSWORD=password
-SECRET_KEY=your-super-secret-key-change-in-production-min-32-chars
-ALGORITHM=HS256
-```
-
-3. Run migrations:
-```bash
-alembic upgrade head
-```
-
-4. Load test data:
-```bash
-python load_testdata.py
-```
-
-5. Start application:
-```bash
-uvicorn app.main:app --reload
-```
-
 ## Test Data
 
-After running through Docker or executing `python load_testdata.py`, the following data is automatically loaded:
+After running through Docker, the following data is automatically loaded:
 
 - **admin@example.com** / admin123 (admin)
 - **manager@example.com** / manager123 (manager)
@@ -243,3 +152,8 @@ Data is loaded from `db_loaddata.json` file
 5. **Data validation** - Pydantic schemas with custom validators
 6. **Security** - HTTP-only cookies, bcrypt, PyJWT
 7. **Modern dependencies** - PyJWT instead of python-jose for better support
+
+## 👨‍💻 Author
+
+- **Name:** srt-2000
+- **Email:** srt2000888@gmail.ru
