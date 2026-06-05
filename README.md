@@ -101,7 +101,7 @@ erDiagram
 - **PyJWT** - JWT authentication tokens
 - **bcrypt** - password hashing
 - **Pydantic** - data validation
-- **Poetry** - dependency management
+- **UV** - dependency management
 
 ## Installation and Setup
 

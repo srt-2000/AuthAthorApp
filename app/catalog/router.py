@@ -1,3 +1,5 @@
+"""REST API endpoints for catalog item management."""
+
 from fastapi import APIRouter, HTTPException, Depends
 
 from app.catalog.dao import CatalogDAO
@@ -14,6 +16,11 @@ router = APIRouter(prefix="/catalog", tags=["WORK WITH CATALOG"])
             response_model=list[ItemResponse]
             )
 async def get_all_items() -> list[ItemResponse]:
+    """Return all catalog items.
+    
+    Returns:
+        list[ItemResponse]: All items in the catalog.
+    """
     items = await CatalogDAO.find_all()
     return [ItemResponse.model_validate(item) for item in items]
 
@@ -25,6 +32,17 @@ async def get_all_items() -> list[ItemResponse]:
             response_model=ItemResponse
             )
 async def get_item_with_id(item_id: int) -> ItemResponse:
+    """Return a single catalog item by ID.
+    
+    Args:
+        item_id: Catalog item primary key.
+        
+    Returns:
+        ItemResponse: Matching catalog item.
+        
+    Raises:
+        HTTPException: 404 if item is not found.
+    """
     item = await CatalogDAO.find_one_or_none_by_id(item_id)
 
     if not item:
@@ -42,6 +60,18 @@ async def create_item(
     item_create: PostItemRequest,
     current_user: User = Depends(require_roles(Role.manager, Role.admin))
 ) -> ItemResponse:
+    """Create a new catalog item.
+    
+    Args:
+        item_create: Item name and description.
+        current_user: Authenticated manager or admin.
+        
+    Returns:
+        ItemResponse: Created catalog item.
+        
+    Raises:
+        HTTPException: 500 if database insert fails.
+    """
 
     try:
         new_item = await CatalogDAO.add(
@@ -69,6 +99,19 @@ async def update_item(
     item_update: PostItemRequest,
     current_user: User = Depends(require_roles(Role.manager, Role.admin))
 ) -> ItemResponse:
+    """Update an existing catalog item.
+    
+    Args:
+        item_id: Catalog item primary key.
+        item_update: New name and description.
+        current_user: Authenticated manager or admin.
+        
+    Returns:
+        ItemResponse: Updated catalog item.
+        
+    Raises:
+        HTTPException: 404 if item is not found, 500 if update fails.
+    """
     existing_item = await CatalogDAO.find_one_or_none_by_id(item_id)
 
     if not existing_item:
@@ -106,6 +149,18 @@ async def delete_item(
     item_id: int,
     current_user: User = Depends(require_roles(Role.manager, Role.admin))
 ) -> dict[str, str]:
+    """Delete a catalog item by ID.
+    
+    Args:
+        item_id: Catalog item primary key.
+        current_user: Authenticated manager or admin.
+        
+    Returns:
+        dict[str, str]: Success message.
+        
+    Raises:
+        HTTPException: 404 if item is not found, 500 if delete fails.
+    """
     existing_item = await CatalogDAO.find_one_or_none_by_id(item_id)
     if not existing_item:
         raise HTTPException(

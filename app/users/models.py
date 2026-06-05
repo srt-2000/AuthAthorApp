@@ -1,9 +1,4 @@
-"""
-User models for authentication and authorization.
-
-This module contains SQLAlchemy models for users and roles,
-including the User model and Role enum.
-"""
+"""SQLAlchemy models and role enum for user authentication."""
 
 from enum import Enum
 

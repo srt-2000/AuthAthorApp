@@ -1,9 +1,4 @@
-"""
-User authentication and management API endpoints.
-
-This module provides REST API endpoints for user registration, authentication,
-profile management, and admin user operations with role-based access control.
-"""
+"""REST API endpoints for user authentication, profile, and admin management."""
 
 from fastapi import APIRouter, HTTPException, status, Response, Depends
 from pydantic import BaseModel, Field, EmailStr
@@ -26,10 +21,10 @@ async def register_user(user_data: SendUserRegisterModel) -> dict[str, str] | No
         user_data: User registration data
         
     Returns:
-        dict: Success message
+        dict[str, str]: Success message.
         
     Raises:
-        HTTPException: 409 if user already exists
+        HTTPException: 409 if user already exists.
     """
     user = await UsersDAO.find_one_or_none_by_filter(email=user_data.email)
 
@@ -49,15 +44,17 @@ async def register_user(user_data: SendUserRegisterModel) -> dict[str, str] | No
 async def login_user(response: Response, user_data: SendUserAuthModel) -> dict | None:
     """Authenticate user and create JWT token.
     
+    Sets HTTP-only ``users_access_token`` cookie on success.
+    
     Args:
-        response: FastAPI Response object for setting cookies
-        user_data: User authentication data
+        response: FastAPI Response object for setting cookies.
+        user_data: User authentication data.
         
     Returns:
-        dict: Authentication response with token
+        dict: Authentication response with access token.
         
     Raises:
-        HTTPException: 401 if authentication fails
+        HTTPException: 401 if authentication fails.
     """
     check = await authenticate_user(email=user_data.email, password=user_data.password)
 
@@ -92,9 +89,18 @@ async def update_me(
     user_update: UserMefUpdateModel, 
     current_user: User = Depends(get_current_active_user)
 ) -> dict[str, str]:
-    """
-    Update current user's own data (name, email, password)
-    Only active and logged-in users can access
+    """Update current user's profile (name, email, password).
+    
+    Args:
+        user_update: Fields to update (partial).
+        current_user: Authenticated active user.
+        
+    Returns:
+        dict[str, str]: Success message.
+        
+    Raises:
+        HTTPException: 400 if no fields provided, 409 if email already exists,
+            500 if update fails.
     """
     update_data = user_update.model_dump(exclude_none=True)
     
@@ -143,6 +149,15 @@ async def logout_user(
     response: Response,
     current_user: User = Depends(get_current_active_user)
 ) -> dict[str, str]:
+    """Log out the current user by clearing the access token cookie.
+    
+    Args:
+        response: FastAPI Response object for deleting cookies.
+        current_user: Authenticated active user.
+        
+    Returns:
+        dict[str, str]: Success message.
+    """
     response.delete_cookie(key="users_access_token")
     return {"message": "User is logout"}
 
@@ -150,6 +165,14 @@ async def logout_user(
 
 @router.get("/all_users/",  summary="GET all users - for admin only", response_model=list[UserResponseModel])
 async def get_all_users(user_data: User = Depends(require_roles(Role.admin))):
+    """Return all registered users (admin only).
+    
+    Args:
+        user_data: Authenticated admin user.
+        
+    Returns:
+        list[UserResponseModel]: All users in the database.
+    """
     return await UsersDAO.find_all()
 
 
@@ -159,6 +182,20 @@ async def update_user(
     user_update: UserAdminUpdateModel,
     current_admin: User = Depends(require_roles(Role.admin))
 ) -> dict[str, str]:
+    """Update any user field including role and active status (admin only).
+    
+    Args:
+        user_id: Target user primary key.
+        user_update: Fields to update (partial).
+        current_admin: Authenticated admin user.
+        
+    Returns:
+        dict[str, str]: Success message.
+        
+    Raises:
+        HTTPException: 404 if user not found, 409 if email already exists,
+            500 if update fails.
+    """
     existing_user = await UsersDAO.find_one_or_none_by_id(user_id)
     if not existing_user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -187,6 +224,17 @@ async def update_user(
 
 @router.patch("/me/delete",  summary="DELETE lite user - for current logged-in user only")
 async def deactivate_current_user(current_user: User = Depends(get_current_active_user)) -> dict[str, str]:
+    """Soft-delete the current user by setting ``is_active`` to False.
+    
+    Args:
+        current_user: Authenticated active user.
+        
+    Returns:
+        dict[str, str]: Success message.
+        
+    Raises:
+        HTTPException: 500 if deactivation fails.
+    """
     try:
         updated_rows = await UsersDAO.update(
             filter_by={"id": current_user.id},
@@ -211,6 +259,19 @@ async def deactivate_current_user(current_user: User = Depends(get_current_activ
 @router.delete("auth/delete/{user_id}",
                summary="DELETE user - for admin only")
 async def delete_user(user_id: int, current_admin: User = Depends(require_roles(Role.admin))) -> dict[str, str]:
+    """Permanently delete a user by ID (admin only).
+    
+    Args:
+        user_id: Target user primary key.
+        current_admin: Authenticated admin user.
+        
+    Returns:
+        dict[str, str]: Success message.
+        
+    Raises:
+        HTTPException: 404 if user not found, 400 if admin tries to delete
+            own account, 500 if delete fails.
+    """
     existing_user = await UsersDAO.find_one_or_none_by_id(user_id)
     if not existing_user:
         raise HTTPException(

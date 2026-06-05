@@ -1,9 +1,4 @@
-"""
-FastAPI dependency functions for authentication and authorization.
-
-This module provides dependency injection functions for JWT token validation,
-user authentication, role-based access control, and user status verification.
-"""
+"""FastAPI dependencies for JWT authentication and role-based authorization."""
 
 from datetime import datetime, timezone
 
@@ -47,7 +42,8 @@ async def get_current_user(token: str = Depends(get_token)):
         User: Authenticated user object
         
     Raises:
-        HTTPException: 401 if token invalid, expired, or user not found
+        HTTPException: 401 if token is invalid, missing or expired ``exp`` claim,
+            ``sub`` claim is missing, or user is not found
     """
     try:
         auth_data = get_auth_data()
@@ -62,16 +58,23 @@ async def get_current_user(token: str = Depends(get_token)):
             detail="Token is not valid"
         )
 
-    expire: str = payload.get("exp")
-    expire_time = datetime.fromtimestamp(int(expire), tz=timezone.utc)
-
-    if (not expire) or (expire_time < datetime.now(timezone.utc)):
+    expire: str | None = payload.get("exp")
+    if not expire:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token is expired"
         )
 
-    user_id: str = payload.get("sub")
+    expire_to_float: float = float(expire)
+    expire_time = datetime.fromtimestamp(expire_to_float, tz=timezone.utc)
+
+    if expire_time < datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token is expired"
+        )
+
+    user_id: str | None = payload.get("sub")
 
     if not user_id:
         raise HTTPException(

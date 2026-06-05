@@ -1,9 +1,4 @@
-"""
-Authentication utilities for user management.
-
-This module provides functions for password hashing, JWT token creation,
-and user authentication with bcrypt and PyJWT.
-"""
+"""Password hashing, JWT token creation, and user authentication utilities."""
 
 from fastapi import HTTPException, status
 import jwt
@@ -40,13 +35,14 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
 
 def create_access_token(data: dict) -> str:
-    """Create JWT access token.
+    """Create JWT access token with a 30-day expiration claim.
     
     Args:
-        data: Dictionary containing user data (typically {"sub": user_id})
+        data: Dictionary containing user data (typically ``{"sub": user_id}``).
+            Adds ``exp`` claim (30 days from now, UTC) automatically.
         
     Returns:
-        str: JWT token
+        str: Encoded JWT token.
     """
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=30)

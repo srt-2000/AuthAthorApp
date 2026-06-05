@@ -1,9 +1,4 @@
-"""
-Database configuration and base model.
-
-This module provides database connection setup, session management,
-and the base model class for all SQLAlchemy models.
-"""
+"""Async SQLAlchemy engine, session factory, and declarative base model."""
 
 from datetime import datetime
 
@@ -21,6 +16,7 @@ async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
 class Base(AsyncAttrs, DeclarativeBase):
     """Base model class for all SQLAlchemy models."""
+
     __abstract__ = True
 
     @classmethod
@@ -29,4 +25,6 @@ class Base(AsyncAttrs, DeclarativeBase):
         return f"{cls.__name__.lower()}"
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=datetime.now)
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=datetime.now
+    )

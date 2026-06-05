@@ -1,9 +1,4 @@
-"""
-Application configuration management.
-
-This module handles environment variables and application settings
-using Pydantic Settings for validation and type safety.
-"""
+"""Application settings loaded from environment variables."""
 
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
+
     DB_HOST: str
     DB_PORT: int
     DB_NAME: str
@@ -28,8 +24,21 @@ settings = Settings()
 
 
 def get_db_url() -> str:
-    return (f"postgresql+asyncpg://{settings.DB_USER}:{settings.DB_PASSWORD}@"
-            f"{settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME}")
+    """Build async PostgreSQL connection URL from settings.
+
+    Returns:
+        str: SQLAlchemy async database URL.
+    """
+    return (
+        f"postgresql+asyncpg://{settings.DB_USER}:{settings.DB_PASSWORD}@"
+        f"{settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME}"
+    )
+
 
 def get_auth_data() -> dict[str, str]:
-    return {"secret_key":settings.SECRET_KEY, "algorithm": settings.ALGORITHM}
+    """Return JWT signing configuration.
+
+    Returns:
+        dict[str, str]: Secret key and algorithm for token encoding.
+    """
+    return {"secret_key": settings.SECRET_KEY, "algorithm": settings.ALGORITHM}

@@ -48,7 +48,7 @@ services:
         condition: service_healthy
     networks:
       - dbnet
-    command: poetry run alembic upgrade head
+    command: alembic upgrade head
 
   loaddata:
     build: .
@@ -60,7 +60,7 @@ services:
         condition: service_completed_successfully
     networks:
       - dbnet
-    command: poetry run python load_testdata.py
+    command: python load_testdata.py
 
   app:
     build: .
