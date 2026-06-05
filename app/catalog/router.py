@@ -143,7 +143,7 @@ async def update_item(
         )
 
 
-@router.delete("delete/{item_id}",
+@router.delete("/delete/{item_id}",
                summary="DELETE item - for admin and manager only")
 async def delete_item(
     item_id: int,

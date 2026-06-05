@@ -1,7 +1,6 @@
 """REST API endpoints for user authentication, profile, and admin management."""
 
 from fastapi import APIRouter, HTTPException, status, Response, Depends
-from pydantic import BaseModel, Field, EmailStr
 
 from app.users.auth import get_password_hash, authenticate_user, create_access_token
 from app.users.dao import UsersDAO
@@ -256,7 +255,7 @@ async def deactivate_current_user(current_user: User = Depends(get_current_activ
         )
 
 
-@router.delete("auth/delete/{user_id}",
+@router.delete("/delete/{user_id}",
                summary="DELETE user - for admin only")
 async def delete_user(user_id: int, current_admin: User = Depends(require_roles(Role.admin))) -> dict[str, str]:
     """Permanently delete a user by ID (admin only).
